@@ -1,8 +1,6 @@
 <?php
 
-
 namespace Yazan\DataTable\Mysql\Eloquent;
-
 
 trait Eloquent
 {
@@ -11,132 +9,112 @@ trait Eloquent
     protected $request;
     protected $namespace;
 
-
-
-
     public function __construct()
     {
         $this->request = request();
         $this->namespace = $this->model;
-
-        if(!isset($this->searchColumns) || !count($this->searchColumns)){
-
-            $this->searchColumns = [
-                'normal' => ['id'],
-            ];
-        }
-
-
-
+        $this->searchColumns = ($this->searchColumns ?? []) ?: ['normal' => ['id']];
     }
-
-
-
-
-
 
     protected function create()
     {
-        $this->model = $this->model::query();
+        $this->model = ($this->namespace)::query();
     }
 
-    protected function with(){
-        if(isset($this->with) && count($this->with))$this->model->with($this->with);
+    protected function with()
+    {
+        if (!empty($this->with)) {
+            $this->model->with($this->with);
+        }
     }
-
 
     protected function search()
     {
-        if(empty($this->request->search)) return;
+        $term = $this->request->input('search');
+        if (!is_scalar($term) || (string) $term === '') {
+            return;
+        }
 
-         $search = new Search($this->model);
-        foreach ($this->searchColumns as $type => $columns):
-            $search->{$type}($columns);
-        endforeach;
-
+        $this->model->where(function ($query) {
+            $search = new Search($query);
+            foreach ($this->searchColumns as $type => $columns) {
+                if (in_array($type, ['normal', 'relational', 'translatable', 'translatableRelations'], true)) {
+                    $search->{$type}($columns);
+                }
+            }
+        });
     }
 
     protected function select()
     {
-        if(empty($this->request->select) ) return;
-
         $select = new Select($this->model);
+        foreach ((array) $this->request->input('select', []) as $filter) {
+            if (!is_array($filter) || !is_scalar($filter['value'] ?? null) || $filter['value'] === '') {
+                continue;
+            }
 
-            foreach($this->request->select as $selectInput):
-
-                if(!empty($selectInput) && !empty($selectInput['value'])) $select->{$selectInput['type']}($selectInput);
-
-
-            endforeach;
-
-
-
-        /*
-         * select: {
-         * Admins: {
-         * type: relational
-         * relation: "createdBy",
-         * value: 1,
-         * },
-         * Places: {
-         * type: normal
-         * column:'id'
-         * value: 1
-         * }
-         * }
-         * */
-
-
+            $type = $filter['type'] ?? 'normal';
+            if (in_array($type, ['normal', 'relational', 'translatable', 'translatableRelations'], true)) {
+                $select->{$type}($filter);
+            }
+        }
     }
 
     protected function orderBy()
     {
-        $order = new Order($this->model, $this->namespace);
-        $order->{$this->request->sort['type'] ?? 'normal'}($this->request->sort);
+        $sort = (array) $this->request->input('sort', []);
+        if (isset($sort['sortDir']) && !in_array($sort['sortDir'], ['asc', 'desc'], true)) {
+            unset($sort['sortDir']);
+        }
+
+        $type = $sort['type'] ?? 'normal';
+        $order = new Order($this->model, $this->namespace, $this->sortColumn ?? 'id', $this->sortDirection ?? 'asc');
+        if (!in_array($type, ['normal', 'relational', 'translatable', 'translatableRelations'], true)) {
+            $type = 'normal';
+            $sort = [];
+        }
+
+        $order->{$type}($sort);
     }
 
     protected function paginate()
     {
-        return $this->model = $this->model->paginate($this->request->perPage, isset($this->columns) && count($this->columns) ? $this->columns  : '*');
+        $perPage = filter_var($this->request->input('perPage'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
 
+        return $this->model = $this->model->paginate($perPage ?: 15, ($this->columns ?? []) ?: ['*']);
     }
 
     protected function runCustomQuery(callable $callback)
     {
         $callback($this->model);
     }
+
     protected function mapping(callable $callback)
     {
         $this->model = $this->model->toArray();
-        $data = array_map(function($value) use (&$callback){
-
-
-            return $callback($value);
-
+        $this->model['data'] = array_map(function ($row) use ($callback) {
+            return $callback((array) $row);
         }, $this->model['data']);
-
-
-        $this->model['data'] = $data;
-
     }
-
-   
 
     public function render()
     {
-
         $this->create();
         $this->with();
-        if($this->isCustomQuery()) $this->setCustomQuery();
+        if ($this->isCustomQuery()) {
+            $this->setCustomQuery();
+        }
         $this->search();
         $this->select();
         $this->orderBy();
         $this->paginate();
-        if($this->isMapping()) $this->reMapping();
 
+        if ($this->isMapping()) {
+            $this->reMapping();
+        }
 
         return $this->resultHandling();
     }
-
-
 }
