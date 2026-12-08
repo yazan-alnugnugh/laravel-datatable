@@ -22,7 +22,7 @@
     <div class="hero"><div class="wrap hero-grid">
       <div class="hero-copy"><p class="track">Laravel · Eloquent &amp; Query Builder</p><h1>From a Laravel query to a data grid.</h1>
         <p class="lede">Search, filter, sort, and paginate database records through a reusable backend class. Return a standard Laravel paginator for your frontend.</p><a class="cta" href="#install">Get started</a>
-        <div class="hero-install"><code>composer require yazan/laravel-datatable:2.1.0</code><button type="button" aria-label="Copy installation command">Copy</button></div>
+        <div class="hero-install"><code>composer require yazan/laravel-datatable:^2.2</code><button type="button" aria-label="Copy installation command">Copy</button></div>
         <div class="badges" aria-label="Package status"><a href="https://github.com/yazan-alnugnugh/laravel-datatable/tags"><img src="https://img.shields.io/github/v/tag/yazan-alnugnugh/laravel-datatable?sort=semver&amp;label=GitHub%20tag" alt="GitHub tag" height="20"></a><a href="https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml"><img src="https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml/badge.svg" alt="Build and tests" height="20"></a><a href="https://packagist.org/packages/yazan/laravel-datatable"><img src="https://img.shields.io/packagist/v/yazan/laravel-datatable" alt="Packagist version" height="20"></a><a href="https://packagist.org/packages/yazan/laravel-datatable"><img src="https://img.shields.io/packagist/dt/yazan/laravel-datatable" alt="Packagist downloads" height="20"></a><a href="https://github.com/yazan-alnugnugh/laravel-datatable/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-slate" alt="MIT license" height="20"></a></div>
       </div>
       <section class="demo-panel" id="demo" aria-labelledby="demo-title"><div class="demo-head">
@@ -37,11 +37,11 @@
 <details><summary>See request and response</summary><pre><code id="grid-json"></code></pre></details></div>
       </section>
     </div></div>
-    <div class="wrap doc-layout"><nav class="section-nav" aria-label="In this guide"><strong>In this guide</strong><ul><li><a href="#install">Installation</a></li><li><a href="#quick-start">Quick start</a></li><li><a href="#requests">Request contract</a></li><li><a href="#query-builder">Query Builder</a></li><li><a href="#customization">Customization</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+    <div class="wrap doc-layout"><nav class="section-nav" aria-label="In this guide"><strong>In this guide</strong><ul><li><a href="#install">Installation</a></li><li><a href="#quick-start">Quick start</a></li><li><a href="#requests">Request contract</a></li><li><a href="#query-builder">Query Builder</a></li><li><a href="#customization">Customization</a></li><li><a href="#upgrade">Upgrade</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
       <div class="article">
 <section id="install"><h2>Installation</h2>
-<p>Install into an existing Laravel application with Composer. The package declares Laravel 8–12 support. Composer selects a version that fits your PHP and Laravel dependencies. Package discovery registers the <code>make:data-grid</code> Artisan command.</p>
-<div class="snippet"><span>Terminal</span><pre><code>composer require yazan/laravel-datatable:^2.1</code></pre></div>
+<p>Install into an existing Laravel application with Composer. The package declares Laravel 8–13 support. Composer selects a version that fits your PHP and Laravel dependencies. Package discovery registers the <code>make:data-grid</code> Artisan command.</p>
+<div class="snippet"><span>Terminal</span><pre><code>composer require yazan/laravel-datatable:^2.2</code></pre></div>
 <p>Use <code>php artisan make:data-grid ProductGrid</code> to scaffold a class, or create it directly as shown below. The package works with existing model tables.</p></section>
 
 <section id="quick-start"><h2>Quick start</h2>
@@ -143,6 +143,28 @@ protected function reMapping()
     });
 }</code></pre></div>
 <p>Use <code>mapping()</code> only for row presentation. Add database criteria to the query itself so the pagination totals match the records a user can see.</p></section>
+
+<section id="upgrade"><h2>Upgrade an existing application</h2>
+<p>The 2.2 release adds Laravel 13 support. It keeps the existing grid traits, request fields, and paginator response used by 2.1. The package has no database migrations.</p>
+<h3>Update the package on staging</h3>
+<ol>
+<li>Start on a branch and keep the deployed build and Composer files so you can redeploy the previous version.</li>
+<li>Preview the dependency changes, then apply the same update if the resulting versions match your plan.</li>
+</ol>
+<div class="snippet"><span>Terminal · Package-only upgrade</span><pre><code>composer require "yazan/laravel-datatable:^2.2" --no-update
+composer update yazan/laravel-datatable --with-all-dependencies --dry-run
+composer update yazan/laravel-datatable --with-all-dependencies
+composer show yazan/laravel-datatable</code></pre></div>
+<p>On staging, call your existing grid endpoints with the same request before and after the update. Compare row IDs and totals, check pagination links and sorting, and test zero-valued filters, joined columns, mapped rows, and any custom authorization scopes.</p>
+<p>Deploy the tested lockfile with <code>composer install</code>. To roll back the package, redeploy the previous build and lockfile.</p>
+<h3>Move the application to Laravel 13</h3>
+<p>Upgrade PHP to 8.3 or later. Follow Laravel's upgrade guide and adjust the Laravel dependency constraints and this package constraint together on a branch. Resolve the full dependency set and run your application's tests before deployment. <a href="https://laravel.com/docs/13.x/upgrade">Laravel 13 upgrade guide</a></p>
+<h3>From Laravel Datatable 1.x</h3>
+<ul>
+<li>Replace subclasses of <code>Yazan\DataTable\DataGrid</code> with a grid class that uses <code>Yazan\DataTable\Mysql\Eloquent\Eloquent</code>. Keep your model class in <code>$model</code> and change a flat list such as <code>['name']</code> to <code>['normal' =&gt; ['name']]</code>. Multiple Eloquent <code>normal</code> fields now match with AND. Test multi-column searches that previously matched with OR.</li>
+<li>Send relationship filters under <code>select</code>. For example, send <code>{"type":"relational","relation":"category","searchColumn":"id","value":7}</code> in the <code>select</code> array. Validate allowed identifiers at the endpoint. A <code>reMapping()</code> method enables mapping automatically, so remove or rename it when mapping was previously disabled by <code>$isMapping</code>.</li>
+<li>Read the request contract before switching your frontend and backend together.</li>
+</ul></section>
 
 <section id="troubleshooting"><h2>Troubleshooting</h2>
 <ul>

@@ -76,4 +76,19 @@ foreach ([new RecordGrid(), new QueryRecordGrid()] as $grid) {
         }
     }
 }
+$container->instance('request', Request::create('/', 'POST', [
+    'perPage' => 1,
+    'select' => [['type' => 'normal', 'searchColumn' => 'category', 'value' => 0]],
+    'sort' => ['column' => 'name', 'sortDir' => 'asc'],
+]));
+
+foreach ([new RecordGrid(), new QueryRecordGrid()] as $grid) {
+    $page = $grid->render();
+
+    if ($page['total'] !== 2 || $page['per_page'] !== 1 || $page['last_page'] !== 2
+        || array_column($page['data'], 'name') !== ['Another'] || $page['next_page_url'] === null) {
+        throw new RuntimeException('Existing grids must keep their expected paginator data, ordering, and navigation.');
+    }
+}
+
 echo "Both grid entry points passed.\n";

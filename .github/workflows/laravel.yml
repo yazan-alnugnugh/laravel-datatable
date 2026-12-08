@@ -4,11 +4,14 @@ on: [push, pull_request]
 jobs:
   sqlite:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        laravel: [12, 13]
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: pdo_sqlite
-      - run: composer install --no-interaction --prefer-dist
+      - run: composer update --with "laravel/framework:^${{ matrix.laravel }}.0" --no-interaction --prefer-dist
       - run: composer test
