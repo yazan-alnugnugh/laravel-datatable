@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laravel Datatable | Documentation &amp; demo</title>
+  <meta name="description" content="Search, filter, sort, and paginate database records through a reusable backend class. Return a standard Laravel paginator for your frontend.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./controls.js"></script>
+  <script type="module" src="./demo.js"></script>
+</head>
+<body style="--accent:#1746be;--panel:#eaf0ff">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap">
+    <a class="brand" href="#"><span class="mark" aria-hidden="true">LD</span>Laravel Datatable</a>
+    <nav aria-label="Main navigation"><a href="#demo">Playground</a><a href="#install">Documentation</a><a href="https://github.com/yazan-alnugnugh/laravel-datatable">GitHub</a></nav>
+  </div></header>
+  <main id="main">
+    <div class="hero"><div class="wrap hero-grid">
+      <div class="hero-copy"><p class="track">Laravel · Eloquent &amp; Query Builder</p><h1>From a Laravel query to a data grid.</h1>
+        <p class="lede">Search, filter, sort, and paginate database records through a reusable backend class. Return a standard Laravel paginator for your frontend.</p><a class="cta" href="#install">Get started</a>
+        <div class="hero-install"><code>composer require yazan/laravel-datatable:2.1.0</code><button type="button" aria-label="Copy installation command">Copy</button></div>
+        <div class="badges" aria-label="Package status"><a href="https://github.com/yazan-alnugnugh/laravel-datatable/tags"><img src="https://img.shields.io/github/v/tag/yazan-alnugnugh/laravel-datatable?sort=semver&amp;label=GitHub%20tag" alt="GitHub tag" height="20"></a><a href="https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml"><img src="https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml/badge.svg" alt="Build and tests" height="20"></a><a href="https://packagist.org/packages/yazan/laravel-datatable"><img src="https://img.shields.io/packagist/v/yazan/laravel-datatable" alt="Packagist version" height="20"></a><a href="https://packagist.org/packages/yazan/laravel-datatable"><img src="https://img.shields.io/packagist/dt/yazan/laravel-datatable" alt="Packagist downloads" height="20"></a><a href="https://github.com/yazan-alnugnugh/laravel-datatable/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-slate" alt="MIT license" height="20"></a></div>
+      </div>
+      <section class="demo-panel" id="demo" aria-labelledby="demo-title"><div class="demo-head">
+        <h2 id="demo-title">Product grid</h2><p>Runs against sample rows in your browser. Inspect the request and paginator shape.</p></div>
+        <div id="demo-body" class="demo"><div class="controls">
+  <label>Search <input id="grid-search" type="search" placeholder="e.g. notebook"></label>
+  <label>Availability <select id="grid-filter"><option value="">Any</option><option value="1">In stock</option><option value="0">Sold out</option></select></label>
+  <label>Sort <select id="grid-sort"><option value="asc">Name A–Z</option><option value="desc">Name Z–A</option></select></label>
+</div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">Inventory</th><th scope="col">Price</th></tr></thead><tbody id="grid-results"></tbody></table></div>
+<div class="controls"><button id="grid-prev" type="button">Previous</button><span id="grid-page" role="status"></span><button id="grid-next" type="button">Next</button></div>
+<details><summary>See request and response</summary><pre><code id="grid-json"></code></pre></details></div>
+      </section>
+    </div></div>
+    <div class="wrap doc-layout"><nav class="section-nav" aria-label="In this guide"><strong>In this guide</strong><ul><li><a href="#install">Installation</a></li><li><a href="#quick-start">Quick start</a></li><li><a href="#requests">Request contract</a></li><li><a href="#query-builder">Query Builder</a></li><li><a href="#customization">Customization</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+      <div class="article">
+<section id="install"><h2>Installation</h2>
+<p>Install into an existing Laravel application with Composer. The package declares Laravel 8–12 support. Composer selects a version that fits your PHP and Laravel dependencies. Package discovery registers the <code>make:data-grid</code> Artisan command.</p>
+<div class="snippet"><span>Terminal</span><pre><code>composer require yazan/laravel-datatable:^2.1</code></pre></div>
+<p>Use <code>php artisan make:data-grid ProductGrid</code> to scaffold a class, or create it directly as shown below. The package works with existing model tables.</p></section>
+
+<section id="quick-start"><h2>Quick start</h2>
+<p>Set the model, searchable fields, and default order. Use a small column list for predictable responses. Keep <code>id</code> for clients that select rows or associate actions with a record.</p>
+<div class="snippet"><span>PHP · App/DataGrid/ProductGrid.php</span><pre><code>&lt;?php
+
+namespace App\DataGrid;
+
+use App\Models\Product;
+use Yazan\DataTable\Mysql\Eloquent\Eloquent;
+
+class ProductGrid
+{
+    use Eloquent;
+
+    protected $model = Product::class;
+    protected $columns = ['id', 'name', 'price', 'in_stock'];
+    protected $searchColumns = ['normal' =&gt; ['name']];
+    protected $sortColumn = 'name';
+    protected $sortDirection = 'asc';
+}</code></pre></div>
+<p>Wire a POST route to a controller. This example uses authentication middleware and a product policy, limits page size, and accepts only the fields required by this grid. Keep model and table identifiers server-owned whenever possible.</p>
+<div class="snippet"><span>PHP · routes/web.php</span><pre><code>use App\DataGrid\ProductGrid;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/products/grid', function (Request $request) {
+    Gate::authorize('viewAny', Product::class);
+
+    $request-&gt;validate([
+        'search' =&gt; ['nullable', 'string', 'max:120'],
+        'perPage' =&gt; ['sometimes', 'integer', 'min:1', 'max:100'],
+        'page' =&gt; ['sometimes', 'integer', 'min:1'],
+        'sort' =&gt; ['sometimes', 'array:type,column,sortDir'],
+        'sort.type' =&gt; ['sometimes', 'in:normal'],
+        'sort.column' =&gt; ['sometimes', 'in:name,price'],
+        'sort.sortDir' =&gt; ['sometimes', 'in:asc,desc'],
+        'select' =&gt; ['sometimes', 'array', 'max:1'],
+        'select.*' =&gt; ['array:type,searchColumn,value'],
+        'select.*.type' =&gt; ['sometimes', 'in:normal'],
+        'select.*.searchColumn' =&gt; ['required', 'in:in_stock'],
+        'select.*.value' =&gt; ['nullable', 'boolean'],
+    ]);
+
+    return response()-&gt;json(['collection' =&gt; (new ProductGrid())-&gt;render()]);
+})-&gt;middleware('auth');</code></pre></div>
+<p>For a session-authenticated browser client, include Laravel’s CSRF token with the POST request.</p></section>
+
+<section id="requests"><h2>Request and response</h2>
+<div class="snippet"><span>JSON · POST /products/grid</span><pre><code>{
+  &quot;search&quot;: &quot;notebook&quot;,
+  &quot;page&quot;: 1,
+  &quot;perPage&quot;: 15,
+  &quot;sort&quot;: { &quot;type&quot;: &quot;normal&quot;, &quot;column&quot;: &quot;name&quot;, &quot;sortDir&quot;: &quot;asc&quot; },
+  &quot;select&quot;: [{ &quot;type&quot;: &quot;normal&quot;, &quot;searchColumn&quot;: &quot;in_stock&quot;, &quot;value&quot;: 0 }]
+}</code></pre></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Field</th><th scope="col">Behavior</th></tr></thead><tbody>
+<tr><td><code>search</code></td><td>Text compared against the grid’s configured search columns. Multiple Eloquent <code>normal</code> search columns are combined with AND. Query Builder search columns are combined with OR inside one group.</td></tr>
+<tr><td><code>page</code>, <code>perPage</code></td><td>One-based page number and positive page size. The grid uses 15 rows when page size is absent or invalid. Set your own maximum in request validation.</td></tr>
+<tr><td><code>sort</code></td><td>Accepts <code>type</code>, <code>column</code>, and <code>sortDir</code>. Normal positional sorting is the simplest client contract. Relational sorting also accepts table and key metadata.</td></tr>
+<tr><td><code>select</code></td><td>Array or named map of filter entries. A normal entry uses <code>searchColumn</code> and <code>value</code>. A relational Eloquent entry also specifies the relation method. An empty string clears a filter. Numeric zero remains a filter value.</td></tr>
+</tbody></table></div>
+<p><code>render()</code> returns a paginator array with <code>data</code>, <code>current_page</code>, <code>last_page</code>, <code>from</code>, <code>to</code>, <code>total</code>, and page URLs. Wrap it in <code>collection</code> for <a href="https://yazan-alnugnugh.github.io/vue-datatable/">Vue Datatable</a>. Use the returned page URLs when your frontend needs to navigate.</p></section>
+
+<section id="query-builder"><h2>Query Builder</h2>
+<p>Use the Query Builder trait for grids backed by a flattened query. It gets the base table name from the model, supports keyed left joins, and accepts a flat list of search columns. Qualify ambiguous identifiers after a join.</p>
+<div class="snippet"><span>PHP · Joined inventory grid</span><pre><code>use App\Models\Product;
+use Yazan\DataTable\Mysql\QueryBuilder\QueryBuilder;
+
+class InventoryGrid
+{
+    use QueryBuilder;
+
+    protected $model = Product::class;
+    protected $join = [
+        'categories' =&gt; ['products.category_id', '=', 'categories.id'],
+    ];
+    protected $columns = ['products.id', 'products.name', 'categories.name as category'];
+    protected $searchColumns = ['products.name', 'categories.name'];
+}</code></pre></div>
+<p>The query builder uses SQL predicates and joins. Apply model scopes and relationships through the Eloquent variant when the grid needs model-level behavior.</p></section>
+
+<section id="customization"><h2>Scopes, relationships, and mapping</h2>
+<p>Use <code>$with</code> on Eloquent grids to eager-load relationships. Restrict visibility in <code>setCustomQuery()</code> so the constraint applies before pagination. For translation modes, the queried models must provide compatible methods such as <code>whereTranslation()</code> and <code>orWhereTranslationLike()</code>.</p>
+<div class="snippet"><span>PHP · Methods on an Eloquent grid</span><pre><code>protected function setCustomQuery()
+{
+    $this-&gt;runCustomQuery(function ($query) {
+        $query-&gt;where('tenant_id', auth()-&gt;user()-&gt;tenant_id);
+    });
+}
+
+protected function reMapping()
+{
+    $this-&gt;mapping(function (array $row) {
+        $row['price'] = number_format((float) $row['price'], 2);
+        return $row;
+    });
+}</code></pre></div>
+<p>Use <code>mapping()</code> only for row presentation. Add database criteria to the query itself so the pagination totals match the records a user can see.</p></section>
+
+<section id="troubleshooting"><h2>Troubleshooting</h2>
+<ul>
+<li><strong>Wrong number of records.</strong> Check whether your search columns are grouped with AND or OR, and confirm authorization and tenant criteria are applied before pagination.</li>
+<li><strong>Unknown or ambiguous column.</strong> Check the server allowlist and qualify joined columns, for example <code>products.name</code>.</li>
+<li><strong>Missing or malformed paginator.</strong> Confirm the request reaches the POST route, and wrap the <code>render()</code> return value in <code>collection</code> when consuming it with Vue Datatable.</li>
+<li><strong>Run the tests.</strong> In the package checkout, enable PDO SQLite and run <code>composer install</code> followed by <code>composer test</code>.</li>
+</ul></section></div>
+    </div>
+  </main>
+  <footer><div class="wrap"><p>Open-source packages by Yazan Alnughnugh</p><nav aria-label="Related packages"><a href="https://yazan-alnugnugh.github.io/laravel-settings/">Laravel Settings</a><a href="https://yazan-alnugnugh.github.io/vue-datatable/">Vue Datatable</a><a href="https://yazan-alnugnugh.github.io/file-upload/">Vue File Upload</a></nav></div></footer>
+</body>
+</html>

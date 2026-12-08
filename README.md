@@ -1,5 +1,14 @@
 # Laravel Datatable
 
+[![Documentation](https://img.shields.io/badge/documentation-GitHub%20Pages-2854a5)](https://yazan-alnugnugh.github.io/laravel-datatable/)
+[![GitHub tag](https://img.shields.io/github/v/tag/yazan-alnugnugh/laravel-datatable?sort=semver&label=GitHub%20tag)](https://github.com/yazan-alnugnugh/laravel-datatable/tags)
+[![Build and tests](https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml/badge.svg)](https://github.com/yazan-alnugnugh/laravel-datatable/actions/workflows/laravel.yml)
+[![Packagist version](https://img.shields.io/packagist/v/yazan/laravel-datatable)](https://packagist.org/packages/yazan/laravel-datatable)
+[![Packagist downloads](https://img.shields.io/packagist/dt/yazan/laravel-datatable)](https://packagist.org/packages/yazan/laravel-datatable)
+[![MIT license](https://img.shields.io/badge/license-MIT-slate)](https://github.com/yazan-alnugnugh/laravel-datatable/blob/master/LICENSE)
+
+[Documentation and interactive playground](https://yazan-alnugnugh.github.io/laravel-datatable/)
+
 Build searchable, sortable, paginated Laravel grids. Return the paginator as JSON for your own frontend or integrate with [Vue Datatable](https://github.com/yazan-alnugnugh/vue-datatable).
 
 ## Installation
