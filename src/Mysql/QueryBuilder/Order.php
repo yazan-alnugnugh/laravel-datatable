@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\DB;
 class Order
 {
     protected $model;
-    protected $request;
+    protected $namespace;
     protected $table;
 
     public function __construct($model, $namespace)
     {
         $this->model = $model;
         $this->namespace = $namespace;
-        $this->request = request();
+
         $this->table = app($this->namespace)->getTable();
     }
 
@@ -39,7 +39,7 @@ class Order
     public function normal($order)
     {
 
-        $this->model->orderBy(isset($order['column']) ? "{$order['column']}.$this->table" : "$this->table.id", $order['sortDir'] ?? 'asc');
+        $this->model->orderBy((isset($order['column']) && strpos($order['column'], '.') !== false) ? $order['column'] : $this->table . '.' . ($order['column'] ?? 'id'), $order['sortDir'] ?? 'asc');
 
     }
 

@@ -33,13 +33,7 @@ class Select
     public function normal($select)
     {
 
-            $this->model->where($select['searchColumn'], $select['value']);
-
-    }
-
-    public function translatable($select)
-    {
-        $this->model->where($select['searchColumn'], $select['value']);
+            $this->model->where(($select['searchColumn'] ?? 'id'), $select['value']);
 
     }
 
@@ -47,19 +41,14 @@ class Select
     {
 
 
-        $this->model->where($select['searchColumn'], $select['value']);
+        $this->model->where(($select['searchColumn'] ?? 'id'), $select['value']);
 
 
     }
 
-    public function translatableRelations($select)
+    public function translatable($select)
     {
-
-        $this->model->WhereHas($select['relation'], function ($query) use ($select) {
-
-            $query->whereTranslation($select['searchColumn'] ?? 'id', $select['value']);
-
-         });
+        $this->model->where(($select['searchColumn'] ?? 'id'), $select['value']);
 
     }
 

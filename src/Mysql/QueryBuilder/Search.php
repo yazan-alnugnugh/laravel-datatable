@@ -1,8 +1,6 @@
 <?php
 
-
 namespace Yazan\DataTable\Mysql\QueryBuilder;
-
 
 class Search
 {
@@ -17,17 +15,13 @@ class Search
 
     public function normal($columns)
     {
+        $term = $this->request->input('search');
+        if (!is_scalar($term) || (string) $term === '') {
+            return;
+        }
 
-        if(empty($this->request->search)) return;
-
-        foreach ($columns as $column):
-
-            $this->model->orWhere($column, 'like', '%'.$this->request->search.'%');
-
-        endforeach;
-
-
+        foreach ($columns as $column) {
+            $this->model->orWhere($column, 'like', '%' . $term . '%');
+        }
     }
-
-
 }

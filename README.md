@@ -1,126 +1,47 @@
-<h2 align="center">Supporting Laravel-vue-datatable</h2>
+# Laravel Datatable
 
-- [Become sponsor on Patreon](https://www.patreon.com/yazan_alnughnugh).
-- [One-time donation via crypto-currencies](https://github.com/yazan-alnugnugh/laravel-datatable/blob/master/_docs/Donations/crypto/index.md).
+Build searchable, sortable, paginated Laravel grids. Return the paginator as JSON for your own frontend or integrate with [Vue Datatable](https://github.com/yazan-alnugnugh/vue-datatable).
 
+## Installation
 
-# Introduction
+```sh
+composer require yazan/laravel-datatable
+```
 
-<p align="center">
-    <img src="art/intro-image.png" alt="laravel-vue-datatable intro image">
-</p>
-
-**if you want to create DataTable easy and quickly with crazy features, this package is for you.**
-
-These two Laravel packages are for making easy and quickly DataTable for your work with several features like:
-- Searching 
-- Sorting
-- Adding New Relations
-- Support for astrotomic/laravel-translatable Package: Seamlessly integrate with the astrotomic/laravel-translatable package for - multilingual support.
-- Multiple Selections
-- Delete/Delete All
-- Restructuring Data
-- Permission Access
-- Response Notifications for Events
-- Pagination
-
-The goal is to create Datatable in easy way using ajax,
- with interesting features, just with little steps, you can create it
-
-## Official Documentation
-
- Documentation for Laravel Vue Datatable can be found here  [here](https://packages.tourismcaravan.com/docs/2/data-table)
-
-## Demo
-
- [DataTable Demo](https://packages.tourismcaravan.com/data-table)
-
-
-
-## Quick Example
-
-### **Start create Grid Class**
+## Usage
 
 ```php
-// app/DataGrid/PostGrid.php
-
-namespace App\\DataGrid;
-
+use App\Models\Product;
 use Yazan\DataTable\Mysql\Eloquent\Eloquent;
 
-class PostGrid
+class ProductGrid
 {
-	use Eloquent;
+    use Eloquent;
 
-    public $model = "App\\Models\\Post";
-
+    protected $model = Product::class;
+    protected $searchColumns = ['normal' => ['name']];
+    protected $sortColumn = 'name';
+    protected $sortDirection = 'asc';
 }
-
 ```
 
-### **Make an instance from PostGrid class and return the collection**
+In your controller, authorize the request and return:
 
 ```php
-// app/Http/Controller/PostController.php
-
-public function all(Request $request)
-{
-  $posts = (new PostGrid())->render();
-
-  return ['success' => true, 'collection' => $posts];
-
-}
-
+return response()->json(['collection' => (new ProductGrid())->render()]);
 ```
 
-### **use the data-table component in your blade**
+The grid reads `search`, `perPage`, `page`, and these structured inputs:
 
-```html
-// resources/posts/index.blade.php
-   <data-table
-       :config="{
-       url: `/posts/all?page=1`,
-           },
-       }":columns="[
-       {
-       label: 'ID',
-       column: 'id',
-       show: true,
-           sort:{
-             sortable: false,
-             sortColumn: 'id',
-           },
-      },
-       {
-       label: 'Title',
-       column: 'title',
-        show: true,
-           sort:{
-            sortable: true,
-            sortColumn: 'title',
-            sortDir: 'asc',
-           },
-      },
-      {
-       label: 'CreatedAt',
-       column: 'created_at',
-       show: true,
-            sort:{
-               sortable: true,
-               sortColumn: 'created_at',
-               sortDir: 'asc',
-            },
-      },
-      {
-       label: 'UpdatedAt',
-       column: 'updated_at',
-       show: true,
-            sort:{
-               sortable: true,
-               sortColumn: 'updated_at',
-               sortDir: 'asc',
-            },
-      },
-       ]
-       "></data-table>
-```
+| Input | Example |
+| --- | --- |
+| `sort` | `{"type":"normal","column":"name","sortDir":"asc"}` |
+| `select` | `[{"type":"normal","searchColumn":"category_id","value":0}]` |
+
+Validate page size and authorize all requested columns, relations and tables in the controller before calling `render()`. Select identifiers from server-owned allowlists. Add tenant or visibility constraints in `setCustomQuery()` by calling `$this->runCustomQuery($callback)`.
+
+Use `Yazan\DataTable\Mysql\QueryBuilder\QueryBuilder` for joined tables. Its `$searchColumns` is a flat list of SQL column names. For Eloquent, use `$with` to eager-load relations. The `translatable` and `translatableRelations` search and filter modes require compatible translation methods on the models. Define `reMapping()` and call `$this->mapping($callback)` to transform each returned row.
+
+## Testing
+
+Run `composer install` and `composer test` with PHP and PDO SQLite enabled.

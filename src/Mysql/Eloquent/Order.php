@@ -9,13 +9,18 @@ use Illuminate\Support\Facades\DB;
 class Order
 {
     protected $model;
-    protected $request;
+    protected $namespace;
+    protected $sortColumn;
+    protected $sortDirection;
 
-    public function __construct($model, $namespace)
+    public function __construct($model, $namespace, $sortColumn = 'id', $sortDirection = 'asc')
     {
         $this->model = $model;
         $this->namespace = $namespace;
-        $this->request = request();
+        $this->sortColumn = $sortColumn;
+        $this->sortDirection = $sortDirection;
+
+
     }
 
     /*
@@ -37,7 +42,7 @@ class Order
     public function normal($order)
     {
 
-        $this->model->orderBy($order['column'] ?? 'id', $order['sortDir'] ?? 'asc');
+        $this->model->orderBy($order['column'] ?? $this->sortColumn, $order['sortDir'] ?? $this->sortDirection);
 
     }
 
@@ -50,7 +55,7 @@ class Order
         $subQuery = DB::table($table)->select($column)->whereColumn("$table.id", "$modelTable.$foreignKey");
 
 
-        $this->model->orderBy($subQuery, $order['sortDir'] ?? 'asc');
+        $this->model->orderBy($subQuery, $order['sortDir'] ?? $this->sortDirection);
 
 
     }
@@ -58,7 +63,7 @@ class Order
     public function translatable($order)
     {
 
-        $this->model->orderByTranslation($order['column'] ?? 'id', $order['sortDir'] ?? 'asc');
+        $this->model->orderByTranslation($order['column'] ?? $this->sortColumn, $order['sortDir'] ?? $this->sortDirection);
 
     }
 }

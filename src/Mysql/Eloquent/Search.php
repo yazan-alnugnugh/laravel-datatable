@@ -1,8 +1,6 @@
 <?php
 
-
 namespace Yazan\DataTable\Mysql\Eloquent;
-
 
 class Search
 {
@@ -17,67 +15,53 @@ class Search
 
     public function normal($columns)
     {
+        $term = $this->request->input('search');
+        if (!is_scalar($term) || (string) $term === '') {
+            return;
+        }
 
-        if(empty($this->request->search)) return;
-
-        foreach ($columns as $column):
-
-            $this->model->Where($column, 'like', '%'.$this->request->search.'%');
-
-        endforeach;
+        foreach ($columns as $column) {
+            $this->model->where($column, 'like', '%' . $term . '%');
+        }
 
         return $this;
-
     }
 
     public function relational($relations)
     {
-        $search = $this->request->search;
-        foreach ($relations as $relation => $columns):
-
-                $this->model->orWhereHas($relation, function ($query) use ($columns, $search) {
-
-                    foreach ($columns as $column):
-                        $query->Where( $column, $search);
-                    endforeach;
-
-                });
-
-        endforeach;
-
+        $term = $this->request->input('search');
+        foreach ($relations as $relation => $columns) {
+            $this->model->orWhereHas($relation, function ($query) use ($columns, $term) {
+                foreach ($columns as $column) {
+                    $query->where($column, $term);
+                }
+            });
+        }
     }
 
     public function translatable($columns)
     {
+        $term = $this->request->input('search');
+        if (!is_scalar($term) || (string) $term === '') {
+            return;
+        }
 
-        if(empty($this->request->search)) return;
-
-        foreach ($columns as $column):
-
-            $this->model->OrWhereTranslationLike($column, '%'.$this->request->search.'%');
-
-        endforeach;
+        foreach ($columns as $column) {
+            $this->model->orWhereTranslationLike($column, '%' . $term . '%');
+        }
 
         return $this;
-
     }
 
     public function translatableRelations($relations)
     {
-
-        $search = $this->request->search;
-        foreach ($relations as $relation => $columns):
-
-                $this->model->orWhereHas($relation, function ($query) use ($columns, $search) {
-
-                    foreach ($columns as $column):
-                        $query->whereTranslation( $column, $search);
-                    endforeach;
-
-                });
-
-        endforeach;
-
+        $term = $this->request->input('search');
+        foreach ($relations as $relation => $columns) {
+            $this->model->orWhereHas($relation, function ($query) use ($columns, $term) {
+                foreach ($columns as $column) {
+                    $query->whereTranslation($column, $term);
+                }
+            });
+        }
     }
-
 }
